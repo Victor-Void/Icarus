@@ -16,12 +16,12 @@ jobs:
       - uses: actions/checkout@v4
 
       # Scheduled-only runs don't count as repo activity, so GitHub disables this
-      # workflow after 60 idle days. A commit every 50 days keeps it alive.
+      # workflow after 60 idle days. A commit every 30 days keeps it alive.
       - name: Keepalive
         if: github.event.schedule != ''
         run: |
           stamp=$(cat .keepalive 2>/dev/null || echo 1970-01-01)
-          if [ "$(date -u -d "$stamp" +%s)" -gt "$(( $(date -u +%s) - 50*86400 ))" ]; then
+          if [ "$(date -u -d "$stamp" +%s)" -gt "$(( $(date -u +%s) - 30*86400 ))" ]; then
             exit 0
           fi
           date -u +%F > .keepalive
