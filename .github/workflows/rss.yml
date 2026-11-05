@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Scheduled-only runs don't count as repo activity, so GitHub disables this
       # workflow after 60 idle days. A commit every 30 days keeps it alive.
@@ -31,13 +31,13 @@ jobs:
           git commit -m "chore: keepalive"
           git push
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Restore dedup state
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: state.db
           key: icarus-state-${{ github.run_id }}
@@ -65,7 +65,7 @@ jobs:
 
       - name: Save dedup state
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: state.db
           key: icarus-state-${{ github.run_id }}
