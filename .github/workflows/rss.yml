@@ -10,8 +10,26 @@ concurrency: poll
 jobs:
   poll:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+
+      # Scheduled-only runs don't count as repo activity, so GitHub disables this
+      # workflow after 60 idle days. A commit every 50 days keeps it alive.
+      - name: Keepalive
+        if: github.event.schedule != ''
+        run: |
+          stamp=$(cat .keepalive 2>/dev/null || echo 1970-01-01)
+          if [ "$(date -u -d "$stamp" +%s)" -gt "$(( $(date -u +%s) - 50*86400 ))" ]; then
+            exit 0
+          fi
+          date -u +%F > .keepalive
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .keepalive
+          git commit -m "chore: keepalive"
+          git push
 
       - uses: actions/setup-python@v5
         with:
