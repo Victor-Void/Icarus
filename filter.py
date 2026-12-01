@@ -76,14 +76,13 @@ AI_STRONG = _compile(
         _word("large language model"), _word("llm"), _word("multimodal"),
         _word("foundation model"), _word("open weights"), _stem("fine-tun"),
         _word("fine tuning"), _word("pre-training"), _stem("pretrain"),
-        _word("inference"), _word("diffusion model"), _word("text-to-video"),
+        _word("diffusion model"), _word("text-to-video"),
         _word("text-to-image"), _word("image generation"), _word("ai agent"),
         _word("ai agents"), _word("reasoning model"), _word("agi"),
         _word("machine learning"), _word("deep learning"), _word("neural network"),
-        _word("transformer"), _word("benchmark"), _word("benchmarks"),
         _word("mmlu"), _word("gpqa"), _word("humaneval"), _word("swe-bench"),
         _word("leaderboard"), _word("context window"), _word("context length"),
-        _word("h100"), _word("b200"), _word("nvidia"),
+        _word("h100"), _word("b200"),
         _word("artificial intelligence"), _word("ai model"), _word("ai models"),
         _word("open-source model"), _word("open source model"),
         _word("model weights"), _word("inference cost"), _word("training run"),
@@ -96,46 +95,30 @@ AI_CONTEXT = _compile(
         _word("pricing"), _word("price"), _word("prices"), _word("subscription"),
         _word("api cost"), _word("token cost"), _word("per token"),
         _stem("capabilit"), _word("performance"),
+        # Hardware/market words: only AI when the text also says "ai".
+        # Without this, "AMD Ryzen benchmark" and "Nvidia stock" post as AI news.
+        _word("benchmark"), _word("benchmarks"), _word("inference"),
+        _word("transformer"), _word("nvidia"),
     ]
 )
 
 AI_WORD = re.compile(_word("ai"), re.IGNORECASE)
 
 
-def _matches_security(text: str) -> bool:
-    if CVE_RE.search(text):
-        return True
-    return any(p.search(text) for p in SECURITY_PATTERNS)
-
-
-def _matches_ai(text: str) -> bool:
-    return (
-        any(p.search(text) for p in AI_STRONG)
-        or (AI_WORD.search(text) and any(p.search(text) for p in AI_CONTEXT))
-    )
-
-
-MATCHERS = {"security": _matches_security, "ai": _matches_ai}
-
-
-def matches_categories(entry: Entry, categories: list[str]) -> bool:
-    """Return True if the entry matches at least one allowed category."""
-    text = f"{entry.title} {entry.summary} {entry.link}".lower()
-    return any(matcher(text) for name, matcher in MATCHERS.items() if name in categories)
+MATCHERS = {"security": SECURITY_PATTERNS, "ai": AI_STRONG}
 
 
 def matching_keywords(entry: Entry, categories: list[str]) -> dict[str, list[str]]:
-    """Return a dict of {category: [matched_pattern, ...]} for the entry."""
-    text = f"{entry.title} {entry.summary} {entry.link}".lower()
+    """{category: [matched term, ...]} for the entry. Empty dict means no match.
+
+    Matches the title and summary only: a keyword in the URL slug is not a story.
+    """
+    text = f"{entry.title} {entry.summary}".lower()
     result: dict[str, list[str]] = {}
     for name in categories:
-        if name not in MATCHERS:
+        patterns = MATCHERS.get(name)
+        if patterns is None:
             continue
-        patterns: list[re.Pattern] = []
-        if name == "security":
-            patterns = SECURITY_PATTERNS
-        elif name == "ai":
-            patterns = AI_STRONG
         hits: list[str] = []
         if name == "security" and CVE_RE.search(text):
             hits.append("CVE regex match")
@@ -151,3 +134,8 @@ def matching_keywords(entry: Entry, categories: list[str]) -> dict[str, list[str
         if hits:
             result[name] = hits
     return result
+
+
+def matches_categories(entry: Entry, categories: list[str]) -> bool:
+    """True if the entry matches at least one allowed category."""
+    return bool(matching_keywords(entry, categories))

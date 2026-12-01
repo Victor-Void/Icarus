@@ -31,7 +31,11 @@ def _site_name(url: str) -> str:
 
 
 def cmd_add(args: argparse.Namespace, cfg: dict) -> int:
-    candidates = discovery.discover_feed_urls(args.site_url)
+    try:
+        candidates = discovery.discover_feed_urls(args.site_url)
+    except ValueError as exc:
+        print(f"Could not reach {args.site_url}: {exc}")
+        return 1
     if not candidates:
         print(f"No valid feed found for {args.site_url}. Not every site has one.")
         return 1

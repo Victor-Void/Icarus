@@ -1,9 +1,7 @@
 webhook_url: ''
 max_post_per_feed: 4
 max_post_per_run: 10
-categories:
-- security
-- ai
+categories: [security, ai]
 sites:
 - name: Hacker News
   feed_url: https://hnrss.org/frontpage
@@ -45,3 +43,6 @@ sites:
 - name: MIT Tech Review
   feed_url: https://www.technologyreview.com/feed
   categories: [ai]
+- name: SOC Prime
+  feed_url: https://socprime.com/feed/
+  categories: [security]

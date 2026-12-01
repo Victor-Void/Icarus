@@ -1,11 +1,15 @@
 services:
   icarus:
     build: .
+    image: icarus
     container_name: icarus
     restart: unless-stopped
     environment:
       - WEBHOOK_URL=${WEBHOOK_URL:?set WEBHOOK_URL in .env or shell}
     volumes:
       - ./config.yaml:/app/config.yaml:ro
-      - ./data:/app/data
-    command: ["python", "main.py", "--loop", "30", "--db", "/app/data/state.db"]
+      # named volume, not a bind mount: the container runs as a non-root user
+      - icarus-data:/app/data
+
+volumes:
+  icarus-data:

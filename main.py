@@ -14,13 +14,15 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+import requests
+
 import config as config_mod
 import dedup
 import discord as discord_mod
 import fetcher
 import filter as filter_mod
 from config import load_config, validate_config, webhook_url
-from image_resolver import resolve_description, resolve_image
+from image_resolver import resolve_preview
 
 log = logging.getLogger("icarus")
 
@@ -43,7 +45,7 @@ def _parallel_fetch(sites: list[dict], max_workers: int = 5) -> dict[str, list[f
 
 def _candidates(cfg: dict, site: dict, entries: list[fetcher.Entry]) -> list[fetcher.Entry]:
     """New, filter-matching entries for a feed (one dedup query + one mark batch)."""
-    seen = dedup.posted_guids(site["feed_url"])
+    seen = dedup.posted_guids()  # guid-only: a moved feed keeps its history
     new_entries = [e for e in entries if e.guid not in seen]
     categories = site.get("categories") or cfg.get("categories") or []
     if categories:
@@ -60,24 +62,24 @@ def _candidates(cfg: dict, site: dict, entries: list[fetcher.Entry]) -> list[fet
 
 
 def _post(cfg: dict, site: dict, webhook: str, entry: fetcher.Entry) -> bool:
-    image_url = None
-    if cfg.get("resolve_images", True):
+    want_image = bool(cfg.get("resolve_images", True))
+    want_desc = bool(cfg.get("resolve_descriptions", True))
+    image_url, description = None, entry.summary
+    if want_image or want_desc:
         try:
-            image_url = resolve_image(entry)
+            scraped_image, scraped_desc = resolve_preview(entry)
         except Exception as exc:  # noqa: BLE001
-            log.warning("image resolution failed for %s: %s", entry.link, exc)
-
-    description = entry.summary
-    if not description and cfg.get("resolve_descriptions", True):
-        try:
-            description = resolve_description(entry)
-        except Exception as exc:  # noqa: BLE001
-            log.warning("description resolution failed for %s: %s", entry.link, exc)
+            log.warning("preview resolution failed for %s: %s", entry.link, exc)
+            scraped_image, scraped_desc = None, ""
+        if want_image:
+            image_url = scraped_image
+        if want_desc:
+            description = scraped_desc  # resolve_preview already prefers the feed summary
 
     payload = discord_mod.build_payload(entry, image_url, description)
     try:
         discord_mod.post_webhook(webhook, payload)
-    except RuntimeError as exc:
+    except (RuntimeError, requests.RequestException) as exc:
         log.error("webhook post failed for %s: %s", entry.link, exc)
         return False
 
@@ -147,7 +149,7 @@ def main() -> int:
     if args.loop > 0:
         while True:
             try:
-                run_once(cfg)
+                run_once(load_config(args.config))  # reload: edits apply without a restart
             except Exception:
                 log.exception("run failed")
             log.info("sleeping %.0f minutes", args.loop)

@@ -35,7 +35,13 @@ def build_payload(entry: Entry, image_url: str | None, description: str = "") ->
 def post_webhook(webhook_url: str, payload: dict, timeout: int = 15) -> None:
     max_retries = 3
     for attempt in range(max_retries):
-        resp = requests.post(webhook_url, json=payload, timeout=timeout)
+        try:
+            resp = requests.post(webhook_url, json=payload, timeout=timeout)
+        except requests.RequestException as exc:
+            log.warning("webhook request failed (%s); attempt %d/%d",
+                        exc, attempt + 1, max_retries)
+            time.sleep(POST_DELAY)
+            continue
         if resp.status_code == 429:
             try:
                 retry_after = resp.json().get("retry_after", POST_DELAY)
@@ -44,7 +50,12 @@ def post_webhook(webhook_url: str, payload: dict, timeout: int = 15) -> None:
             log.warning("rate limited; waiting %.1fs (attempt %d/%d)", retry_after, attempt + 1, max_retries)
             time.sleep(retry_after)
             continue
+        if resp.status_code >= 500:
+            log.warning("webhook HTTP %d; attempt %d/%d",
+                        resp.status_code, attempt + 1, max_retries)
+            time.sleep(POST_DELAY)
+            continue
         if resp.status_code not in (200, 204):
             raise RuntimeError(f"webhook failed: HTTP {resp.status_code}: {resp.text[:200]}")
         return
-    raise RuntimeError(f"webhook still rate-limited after {max_retries} retries")
+    raise RuntimeError(f"webhook failed after {max_retries} attempts (rate limited or unreachable)")

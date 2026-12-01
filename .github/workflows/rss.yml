@@ -10,8 +10,9 @@ concurrency: poll
 jobs:
   poll:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      contents: write
+      contents: write  # the keepalive step pushes one commit every 30 days
     steps:
       - uses: actions/checkout@v7
 

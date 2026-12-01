@@ -41,7 +41,9 @@ def validate_feed(url: str, timeout: int = 15) -> bool:
         parsed = feedparser.parse(fetch(url, timeout=timeout).content)
     except requests.RequestException:
         return False
-    return not parsed.get("bozo") and bool(parsed.entries)
+    # Same rule as fetch_feed: entries are what matters, not a bozo flag
+    # (feedparser flags harmless things like undefined HTML entities).
+    return bool(parsed.entries)
 
 
 def discover_feed_urls(site_url: str, timeout: int = 15) -> list[str]:

@@ -14,7 +14,12 @@ import requests
 
 log = logging.getLogger(__name__)
 
-USER_AGENT = "icarus/1.0 (+https://github.com/Victor-Void/icarus)"
+# A browser UA: several feeds (VentureBeat, some Cloudflare sites) return 429
+# for anything that looks like a bot.
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+)
 
 
 @dataclass
@@ -68,7 +73,7 @@ def _entry_images(entry: feedparser.FeedParserDict) -> list[str]:
             url = enc.get("href") or enc.get("url")
             if url:
                 urls.append(str(url))
-    for key in ("media_content", "media_thumbnail", "media:content", "media:thumbnail"):
+    for key in ("media_content", "media_thumbnail"):
         for item in entry.get(key, []) or []:
             url = item.get("url")
             if url and str(url) not in urls:

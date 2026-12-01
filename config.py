@@ -29,9 +29,21 @@ def webhook_url(cfg: dict[str, Any]) -> str:
     return url
 
 
+class _Dumper(yaml.SafeDumper):
+    """Block mappings, inline sequences of scalars — matches the hand-written file."""
+
+    def represent_sequence(self, tag, sequence, flow_style=None):
+        if flow_style is None and len(sequence) <= 4 and all(
+                not isinstance(v, (dict, list)) for v in sequence):
+            flow_style = True
+        return super().represent_sequence(tag, sequence, flow_style)
+
+
 def save_config(cfg: dict[str, Any], path: str = CONFIG_PATH) -> None:
+    # yaml.safe_dump rewrites the whole file in its own style; this keeps the
+    # shape a human wrote (block sites, inline categories). Comments are lost.
     with open(path, "w", encoding="utf-8") as fh:
-        yaml.safe_dump(cfg, fh, sort_keys=False, allow_unicode=True)
+        yaml.dump(cfg, fh, Dumper=_Dumper, sort_keys=False, allow_unicode=True)
 
 
 def _check_categories(names: list[str] | None, where: str) -> None:
