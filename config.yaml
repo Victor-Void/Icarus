@@ -5,6 +5,8 @@ categories: [security, ai]
 sites:
 - name: Hacker News
   feed_url: https://hnrss.org/frontpage
+  # used when the post has no image of its own (HN never has one)
+  logo: https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Logo_of_Hacker_News.svg/500px-Logo_of_Hacker_News.svg.png
 - name: Ars Technica
   feed_url: https://arstechnica.com/feed
 - name: Lobsters

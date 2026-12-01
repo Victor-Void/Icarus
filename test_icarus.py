@@ -265,6 +265,21 @@ ok = main_mod._post(cfg, {"name": "sec"}, "http://hook", mk("http://sec", "z2", 
 check("successful post is marked posted",
       ok is True and dedup.posted_guids(db_path=db3) == {"z2"})
 
+# 7b. a per-site logo fills in when the post has no image of its own
+captured = []
+main_mod.discord_mod.post_webhook = lambda url, payload, timeout=15: captured.append(payload["embeds"][0])
+hn = {"name": "Hacker News", "logo": "http://logo/x.png"}
+main_mod.resolve_preview = lambda entry, timeout=12: (None, "")
+main_mod._post(cfg, hn, "http://hook", mk("http://hn", "l1", "exploit logo"))
+check("site logo used when nothing else has an image",
+      captured[-1].get("image", {}).get("url") == "http://logo/x.png")
+
+main_mod.resolve_preview = lambda entry, timeout=12: ("http://own/x.png", "")
+main_mod._post(cfg, hn, "http://hook", mk("http://hn", "l2", "exploit own image"))
+check("site logo never overrides a real image",
+      captured[-1].get("image", {}).get("url") == "http://own/x.png")
+main_mod.resolve_preview = lambda entry, timeout=12: (None, "")
+
 # 8. preview: one request, and the feed's own image needs none
 import socket
 

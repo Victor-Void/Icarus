@@ -72,7 +72,7 @@ def _post(cfg: dict, site: dict, webhook: str, entry: fetcher.Entry) -> bool:
             log.warning("preview resolution failed for %s: %s", entry.link, exc)
             scraped_image, scraped_desc = None, ""
         if want_image:
-            image_url = scraped_image
+            image_url = scraped_image or site.get("logo")
         if want_desc:
             description = scraped_desc  # resolve_preview already prefers the feed summary
 
